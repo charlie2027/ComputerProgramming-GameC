@@ -6,3 +6,6 @@
 
 # raylib 本地端函式庫（各成員自行下載）
 lib/raylib/
+
+# 個人工具設定（OpenCode AI 設定檔，不進 repo）
+opencode.jsonc
