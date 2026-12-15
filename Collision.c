@@ -91,7 +91,7 @@ int IsObstacleAt(const Player *player, const TerrainRow *row)
         return 0;
 
     for (int i = 0; i < row->obstacleCount; i++) {
-        if (row->obstacles[i] == player->x)
+        if (row->obstacles[i] == (int)player->x)
             return 1;
     }
 

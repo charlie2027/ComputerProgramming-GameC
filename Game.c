@@ -79,10 +79,10 @@ void GameRun(GameContext *ctx)
             /* 4. 更新關卡（移動物體） */
             LevelUpdate(&ctx->level, GetFrameTime());
 
-            /* 5. 若玩家站在原木上，跟隨原木移動（套用原木的位移量） */
+            /* 5. 若玩家站在原木上，跟隨原木移動（精確累加原木的浮點位移量） */
             if (logIdx >= 0) {
                 float logDelta = currentRow->objects[logIdx].x - logPrevX;
-                ctx->player.x += (int)(logDelta + (logDelta >= 0 ? 0.5f : -0.5f));
+                ctx->player.x += logDelta;
                 ctx->player.isOnLog = 1;
                 ctx->player.logIndex = logIdx;
 

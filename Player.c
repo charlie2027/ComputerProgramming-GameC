@@ -34,7 +34,9 @@ void PlayerInit(Player *player, int startX, int startY)
  */
 int PlayerMove(Player *player, int dx, int dy, const Level *level)
 {
-    int newX = player->x + dx;
+    /* 鍵盤移動時 X 對齊到整數格子（原木漂移由 Game.c 獨立累加小數） */
+    float rawX = player->x + dx;
+    float newX = (float)(int)(rawX + (rawX >= 0 ? 0.5f : -0.5f));
     int newY = player->y + dy;
 
     /* 檢查是否越界 */
@@ -48,8 +50,8 @@ int PlayerMove(Player *player, int dx, int dy, const Level *level)
         const TerrainRow *row = &level->rows[newY];
         if (row->type == TERRAIN_GRASS) {
             for (int i = 0; i < row->obstacleCount; i++) {
-                if (row->obstacles[i] == newX)
-                    return 0;  /* 撞到樹木，無法移動 */
+                if (row->obstacles[i] == (int)newX)
+                    return 0;  /* 撞到樹木，無法移動（整數格子比較） */
             }
         }
     }

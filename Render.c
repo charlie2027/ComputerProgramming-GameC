@@ -283,7 +283,8 @@ void RenderDrawLevel(const Level *level)
  */
 void RenderDrawPlayer(const Player *player)
 {
-    int px = player->x * CELL_SIZE;
+    /* 玩家 X 為浮點數（站在原木上時精確跟隨），轉為整數像素繪製 */
+    int px = (int)(player->x * CELL_SIZE);
     int py = player->y * CELL_SIZE;
     DrawChick(px, py);
 }

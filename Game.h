@@ -90,7 +90,8 @@ typedef struct {
  * @author GameLogic
  */
 typedef struct {
-    int x, y;            /**< 格子座標 */
+    float x;             /**< X 格子座標（可為小數：站在原木上時精確跟隨移動） */
+    int y;               /**< Y 格子座標（整數：每次移動一列） */
     int lives;           /**< 剩餘生命 */
     int score;           /**< 分數 */
     int isOnLog;         /**< 是否站在原木上 */
