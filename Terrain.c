@@ -1,6 +1,6 @@
 /**
  * @file Terrain.c
- * @brief 地形模組實作 - 河流（原木＋荷葉）、草地（樹木）、終點
+ * @brief 地形模組實作 - 河流（原木）、草地（樹木）、終點
  * @author TerrainModule2
  *
  * 實作 Terrain.h 定義的兩個函式：
@@ -79,18 +79,6 @@ static void InitRiverRow(TerrainRow *row)
         /* 方向：相鄰原木方向相反，模擬真實河流 */
         int direction = (i % 2 == 0) ? 1 : -1;
         PlaceLog(row, occupied, direction);
-    }
-
-    /* 機率高達 1 片荷葉（speed=0，靜止踏板） */
-    if (rand() % 4 == 0 && row->objectCount < MAX_OBJECTS) {
-        int x = rand() % GRID_WIDTH;
-        if (!IsOccupied(occupied, x, 1)) {
-            row->objects[row->objectCount].x = (float)x;
-            row->objects[row->objectCount].width = 1;
-            row->objects[row->objectCount].speed = 0.0f;  /* 靜止荷葉 */
-            row->objectCount++;
-            occupied[x] = 1;
-        }
     }
 
     /* 安全上限：不超過 MAX_OBJECTS */

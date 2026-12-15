@@ -5,8 +5,7 @@
  * 測試項目：
  * 1. 關卡生成：終點清空、河原木數量/寬度/速度/不重疊、草地樹木不重複
  * 2. 原木移動：60 秒模擬，位置不越界、環形回收正確
- * 3. 荷葉（speed=0）：靜止不帶走
- * 4. 速度正確性：位移量 = speed x 時間（取樣驗證）
+ * 3. 速度正確性：位移量 = speed x 時間（取樣驗證）
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -27,21 +26,20 @@ static void CheckRiverRow(const TerrainRow *row, int y)
 {
     char msg[128];
 
-    /* 數量：2~3 根原木 + 0~1 片荷葉 = 2~4 */
-    snprintf(msg, sizeof(msg), "y=%d 河流行物件數 %d 在 2~4 之間", y, row->objectCount);
-    CHECK(row->objectCount >= 2 && row->objectCount <= 4, msg);
+    /* 數量：2~3 根原木 */
+    snprintf(msg, sizeof(msg), "y=%d 河流行物件數 %d 在 2~3 之間", y, row->objectCount);
+    CHECK(row->objectCount >= 2 && row->objectCount <= 3, msg);
 
     for (int i = 0; i < row->objectCount; i++) {
         const MovingObject *o = &row->objects[i];
 
-        snprintf(msg, sizeof(msg), "y=%d obj[%d] 寬度 %d 在 1~4 之間", y, i, o->width);
-        CHECK(o->width >= 1 && o->width <= 4, msg);
+        snprintf(msg, sizeof(msg), "y=%d obj[%d] 寬度 %d 在 2~4 之間", y, i, o->width);
+        CHECK(o->width >= 2 && o->width <= 4, msg);
 
-        /* 速度：0（荷葉）或 ±1~±3（原木） */
-        int okSpeed = (o->speed == 0.0f) ||
-                      (o->speed >= 1.0f && o->speed <= 3.0f) ||
+        /* 速度：±1~±3（原木） */
+        int okSpeed = (o->speed >= 1.0f && o->speed <= 3.0f) ||
                       (o->speed >= -3.0f && o->speed <= -1.0f);
-        snprintf(msg, sizeof(msg), "y=%d obj[%d] 速度 %.1f 合法（0 或 ±1~3）", y, i, o->speed);
+        snprintf(msg, sizeof(msg), "y=%d obj[%d] 速度 %.1f 合法（±1~3）", y, i, o->speed);
         CHECK(okSpeed, msg);
 
         /* 初始位置在畫面內 */
@@ -121,18 +119,11 @@ int main(void)
     Level level;
     LevelGenerate(&level, 42);
 
-    /* 記錄每根原木的初始速度與初始 x */
+    /* 初始值記錄陣列（測試 3 速度正確性檢查使用） */
     float initX[GRID_HEIGHT][MAX_OBJECTS];
     float initSpeed[GRID_HEIGHT][MAX_OBJECTS];
-    for (int y = 0; y < level.rowCount; y++) {
-        for (int i = 0; i < level.rows[y].objectCount; i++) {
-            initX[y][i] = level.rows[y].objects[i].x;
-            initSpeed[y][i] = level.rows[y].objects[i].speed;
-        }
-    }
 
     int outOfBounds = 0;
-    int lilyMoved = 0;
     float dt = 1.0f / 60.0f;
     for (int frame = 0; frame < 3600; frame++) {
         LevelUpdate(&level, dt);
@@ -143,15 +134,10 @@ int main(void)
                 if (o->x < -(float)o->width - 0.01f || o->x > (float)GRID_WIDTH + 0.01f) {
                     outOfBounds++;
                 }
-                /* 荷葉（speed=0）必須完全不動 */
-                if (initSpeed[y][i] == 0.0f && o->x != initX[y][i]) {
-                    lilyMoved++;
-                }
             }
         }
     }
     CHECK(outOfBounds == 0, "60 秒內無物體越界（環形回收正常）");
-    CHECK(lilyMoved == 0, "荷葉（speed=0）60 秒內完全靜止");
 
     /* ---------- 測試 3：速度正確性 ---------- */
     printf("[測試 3] 速度正確性（取樣驗證）\n");
@@ -171,7 +157,6 @@ int main(void)
     for (int y = 0; y < level.rowCount; y++) {
         for (int i = 0; i < level.rows[y].objectCount; i++) {
             float v = initSpeed[y][i];
-            if (v == 0.0f) continue; /* 荷葉已測 */
             const MovingObject *o = &level.rows[y].objects[i];
             float expected = initX[y][i] + v * 10.0f;
             /* 環形回收的循環長度 = GRID_WIDTH + width（相位保留式回收） */

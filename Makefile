@@ -36,7 +36,7 @@ $(TARGET): $(SRCS) Game.h Player.h Input.h Collision.h Level.h Render.h Audio.h
 # 無頭邏輯測試（TerrainModule2）
 # 不需要 raylib：以 tests/headless/stub/raylib.h 取代真正的 raylib.h，
 # 只編譯 Level.c + Terrain.c + 測試檔，驗證地形邏輯（關卡生成、
-# 原木移動、環形回收、荷葉靜止、速度正確性）。
+# 原木移動、環形回收、速度正確性）。
 # GitHub Actions（.github/workflows/test.yml）會自動編譯並執行。
 # ============================================
 TEST_BIN = test_terrain
