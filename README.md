@@ -9,8 +9,11 @@
 | `feature/GameLogic` | 遊戲核心邏輯（玩家、碰撞、關卡、主迴圈）＋ 介面具頭檔 |
 | `feature/TerrainModule1` | 地形：馬路＋汽車、鐵軌＋火車（實作 `Terrain.h` 介面） |
 | `feature/TerrainModule2` | 地形：河流＋原木、草地＋樹木、終點（實作 `Terrain.h` 介面） |
-| `feature/SkinAudio` | 繪圖與音效（實作 `Render.h`、`Audio.h` 介面） |
+| `feature/SkinAudio` | 繪圖與音效（實作 `Render.h`、`Audio.h` 介面）✅ 已完成並整合 |
 | `main` | 整合各分支 |
+
+> **整合進度**：`feature/GameLogic` 已合併 `feature/SkinAudio`（正式繪圖與音效已就緒）。
+> 待整合：`feature/TerrainModule1`、`feature/TerrainModule2`。
 
 ## 檔案結構
 
@@ -21,10 +24,10 @@ Input.h/.c      輸入處理：方向鍵（raylib IsKeyPressed）
 Collision.h/.c  碰撞偵測：汽車、火車、溺水、原木、樹木
 Level.h/.c      關卡：隨機地形生成＋移動物體更新（預設實作，整合時由 Terrain 模組替換）
 Terrain.h       地形模組介面（給 TerrainModule1/2 實作）
-Render.h        繪圖模組介面（給 SkinAudio 實作）
-Audio.h         音效模組介面（給 SkinAudio 實作）
-Render_Default.c 預設繪圖（僅供本分支測試，整合時刪除）
-Audio_Default.c 預設音效（僅供本分支測試，整合時刪除）
+Render.h        繪圖模組介面（SkinAudio 已實作）
+Audio.h         音效模組介面（SkinAudio 已實作）
+Render.c        正式繪圖：小雞角色、地形、UI、開始畫面（SkinAudio）
+Audio.c         正式音效：程式內產生音效，不需外部檔案（SkinAudio）
 Game.c          遊戲主迴圈：輸入→移動→更新→碰撞→繪製
 main.c          程式進入點
 Makefile        編譯腳本
@@ -59,4 +62,6 @@ Makefile        編譯腳本
 - `Level.c` 內含地形預設實作，供 GameLogic 分支獨立測試。
 - 整合時，TerrainModule1/2 實作 `Terrain.h` 的 `TerrainInitRow` / `TerrainUpdateRow`，
   並將其呼叫接入 `Level.c`（取代內部的 `Generate*` 函式）。
-- SkinAudio 實作 `Render.h` / `Audio.h` 後，刪除 `Render_Default.c` / `Audio_Default.c`。
+- SkinAudio 已實作 `Render.h` / `Audio.h`（`Render.c` / `Audio.c`），並已合併至此分支；舊的 `Render_Default.c` / `Audio_Default.c` 已移除。
+- `Render.c` 在 `RenderInit()` 中顯示開始畫面（按 ENTER 開始），`Audio.c` 在無音效裝置時仍可正常執行游戏。
+- Audio.c 使用 `sinf()` 產生音效波形，需注意編譯時連結 math 函式庫（MinGW 通常已內建，見 Makefile）。
