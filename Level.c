@@ -8,6 +8,7 @@
  */
 
 #include "Level.h"
+#include "Terrain.h"
 #include <stdlib.h>
 
 /* ==================== 前向宣告（內部使用） ==================== */
@@ -20,25 +21,11 @@
 static void GenerateRoadRow(TerrainRow *row);
 
 /**
- * @brief 生成河流行（原木）
- * @param row  地形層指標
- * @author GameLogic
- */
-static void GenerateRiverRow(TerrainRow *row);
-
-/**
  * @brief 生成鐵軌行（火車）
  * @param row  地形層指標
  * @author GameLogic
  */
 static void GenerateRailRow(TerrainRow *row);
-
-/**
- * @brief 生成草地行（樹木障礙）
- * @param row  地形層指標
- * @author GameLogic
- */
-static void GenerateGrassRow(TerrainRow *row);
 
 /* ==================== 公開函式 ==================== */
 
@@ -63,10 +50,7 @@ void LevelGenerate(Level *level, int seed)
     level->rowCount = GRID_HEIGHT;
 
     /* 第 0 行：終點 */
-    level->rows[0].type = TERRAIN_GOAL;
-    level->rows[0].y = 0;
-    level->rows[0].objectCount = 0;
-    level->rows[0].obstacleCount = 0;
+    TerrainInitRow(&level->rows[0], TERRAIN_GOAL, 0, seed);
 
     /* 最後一行：草地（玩家起始區，無障礙物） */
     level->rows[GRID_HEIGHT - 1].type = TERRAIN_GRASS;
@@ -88,16 +72,14 @@ void LevelGenerate(Level *level, int seed)
             GenerateRoadRow(&level->rows[y]);
         } else if (terrainRoll < 50) {
             /* 20% 機率：河流 */
-            level->rows[y].type = TERRAIN_RIVER;
-            GenerateRiverRow(&level->rows[y]);
+            TerrainInitRow(&level->rows[y], TERRAIN_RIVER, y, seed);
         } else if (terrainRoll < 65) {
             /* 15% 機率：鐵軌 */
             level->rows[y].type = TERRAIN_RAIL;
             GenerateRailRow(&level->rows[y]);
         } else {
             /* 35% 機率：草地（可能有樹木） */
-            level->rows[y].type = TERRAIN_GRASS;
-            GenerateGrassRow(&level->rows[y]);
+            TerrainInitRow(&level->rows[y], TERRAIN_GRASS, y, seed);
         }
     }
 }
@@ -122,25 +104,6 @@ static void GenerateRoadRow(TerrainRow *row)
 }
 
 /**
- * @brief 生成河流行（原木）
- * @param row  地形層指標
- * @author GameLogic
- */
-static void GenerateRiverRow(TerrainRow *row)
-{
-    int numLogs = 2 + rand() % 2;  /* 2~3 根原木 */
-    row->objectCount = numLogs;
-
-    for (int i = 0; i < numLogs; i++) {
-        row->objects[i].x = (float)(rand() % GRID_WIDTH);
-        row->objects[i].width = 3;  /* 原木佔 3 格 */
-        /* 速度：1~3 格/秒，方向隨機 */
-        float speed = 1.0f + (float)(rand() % 3);
-        row->objects[i].speed = (rand() % 2 == 0) ? speed : -speed;
-    }
-}
-
-/**
  * @brief 生成鐵軌行（火車）
  * @param row  地形層指標
  * @author GameLogic
@@ -160,21 +123,6 @@ static void GenerateRailRow(TerrainRow *row)
 }
 
 /**
- * @brief 生成草地行（樹木障礙）
- * @param row  地形層指標
- * @author GameLogic
- */
-static void GenerateGrassRow(TerrainRow *row)
-{
-    int numTrees = rand() % 4;  /* 0~3 棵樹 */
-    row->obstacleCount = numTrees;
-
-    for (int i = 0; i < numTrees; i++) {
-        row->obstacles[i] = rand() % GRID_WIDTH;
-    }
-}
-
-/**
  * @brief 更新關卡中所有移動物體的位置
  * @param level      關卡結構指標
  * @param deltaTime  幀時間（秒）
@@ -185,22 +133,9 @@ void LevelUpdate(Level *level, float deltaTime)
     for (int y = 0; y < level->rowCount; y++) {
         TerrainRow *row = &level->rows[y];
 
-        /* 只更新有移動物體的地形層 */
-        if (row->objectCount == 0)
-            continue;
-
-        for (int i = 0; i < row->objectCount; i++) {
-            MovingObject *obj = &row->objects[i];
-
-            /* 更新位置 */
-            obj->x += obj->speed * deltaTime;
-
-            /* 邊界處理：物體超出畫面時從另一側重生 */
-            if (obj->x > GRID_WIDTH) {
-                obj->x = -obj->width;
-            } else if (obj->x + obj->width < 0) {
-                obj->x = GRID_WIDTH;
-            }
+        /* 河流、馬路、鐵軌有移動物體，需要更新 */
+        if (row->type == TERRAIN_RIVER || row->type == TERRAIN_ROAD || row->type == TERRAIN_RAIL) {
+            TerrainUpdateRow(row, deltaTime);
         }
     }
 }
