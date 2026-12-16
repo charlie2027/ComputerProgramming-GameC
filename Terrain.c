@@ -33,9 +33,9 @@ static int IsOccupied(const int *occupied, int x, int width)
  * @brief 在河流行放置一根原木（不重疊、間距散開）
  * @param row        地形層指標
  * @param occupied   佔用標記陣列（會被更新）
- * @param direction  移動方向（+1 或 -1）
+ * @param speed      此列原木共用的速度（正值）
  */
-static void PlaceLog(TerrainRow *row, int *occupied, int direction)
+static void PlaceLog(TerrainRow *row, int *occupied, float speed)
 {
     /* 原木寬度：2~4 格 */
     int width = 2 + rand() % 3;
@@ -50,9 +50,8 @@ static void PlaceLog(TerrainRow *row, int *occupied, int direction)
             int idx = row->objectCount;
             row->objects[idx].x = (float)x;
             row->objects[idx].width = width;
-            /* 速度：1~3 格/秒 */
-            float speed = 1.0f + (float)(rand() % 3);
-            row->objects[idx].speed = speed * direction;
+            /* 速度：1~3 格/秒，同列原木由右向左共速移動 */
+            row->objects[idx].speed = -speed;
             row->objectCount++;
 
             /* 標記佔用 */
@@ -72,13 +71,12 @@ static void InitRiverRow(TerrainRow *row)
 {
     int occupied[GRID_WIDTH] = {0};  /* 佔用標記 */
     int numLogs = 2 + rand() % 2;    /* 2~3 根 */
+    float speed = 1.0f + (float)(rand() % 3);
 
     row->objectCount = 0;
 
     for (int i = 0; i < numLogs; i++) {
-        /* 方向：相鄰原木方向相反，模擬真實河流 */
-        int direction = (i % 2 == 0) ? 1 : -1;
-        PlaceLog(row, occupied, direction);
+        PlaceLog(row, occupied, speed);
     }
 
     /* 安全上限：不超過 MAX_OBJECTS */

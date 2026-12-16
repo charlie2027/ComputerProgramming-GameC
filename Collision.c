@@ -6,6 +6,8 @@
 
 #include "Collision.h"
 
+#define CONTACT_TOLERANCE 0.2f
+
 /**
  * @brief 檢查玩家與關卡的碰撞
  * @param player  玩家結構指標
@@ -34,8 +36,13 @@ CollisionType CheckPlayerCollision(const Player *player, const Level *level)
     if (row->type == TERRAIN_ROAD || row->type == TERRAIN_RAIL) {
         for (int i = 0; i < row->objectCount; i++) {
             const MovingObject *obj = &row->objects[i];
-            /* 檢查玩家是否在物體範圍內 */
-            if (player->x >= obj->x && player->x < obj->x + obj->width) {
+            float overlapStart = player->x > obj->x ? (float)player->x : obj->x;
+            float playerEnd = (float)player->x + 1.0f;
+            float objectEnd = obj->x + (float)obj->width;
+            float overlapEnd = playerEnd < objectEnd ? playerEnd : objectEnd;
+
+            /* 重疊超過容忍距離才判定被撞到，輕微擦邊不致死 */
+            if (overlapEnd - overlapStart > CONTACT_TOLERANCE) {
                 if (row->type == TERRAIN_ROAD)
                     return COLLISION_CAR;
                 else
@@ -69,8 +76,9 @@ int IsOnLog(const Player *player, const TerrainRow *row)
 
     for (int i = 0; i < row->objectCount; i++) {
         const MovingObject *obj = &row->objects[i];
-        /* 檢查玩家是否在原木範圍內 */
-        if (player->x >= obj->x && player->x < obj->x + obj->width)
+        /* 浮木邊緣容忍 0.2 格，避免輕微擦邊時溺水 */
+        if ((float)player->x >= obj->x - CONTACT_TOLERANCE &&
+            (float)player->x < obj->x + obj->width + CONTACT_TOLERANCE)
             return i;
     }
 
