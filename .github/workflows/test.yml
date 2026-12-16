@@ -35,7 +35,7 @@ jobs:
         run: |
           gcc -Wall -Wextra -std=c99 \
             -I tests/headless/stub -I . \
-            tests/headless/test_terrain.c Level.c Terrain.c \
+            tests/headless/test_terrain.c Level.c Terrain.c Collision.c \
             -lm -o test_terrain
 
       - name: Run headless test
