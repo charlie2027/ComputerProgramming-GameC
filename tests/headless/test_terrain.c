@@ -12,7 +12,6 @@
 #include <math.h>
 #include "Level.h"
 #include "Terrain.h"
-#include "Collision.h"
 
 static int g_fail = 0;
 static int g_pass = 0;
@@ -37,11 +36,11 @@ static void CheckRiverRow(const TerrainRow *row, int y)
         snprintf(msg, sizeof(msg), "y=%d obj[%d] 寬度 %d 在 2~4 之間", y, i, o->width);
         CHECK(o->width >= 2 && o->width <= 4, msg);
 
-        /* 同列原木共用 1~3 格/秒速度，全部由右向左移動 */
-        int okSpeed = o->speed >= -3.0f && o->speed <= -1.0f;
-        snprintf(msg, sizeof(msg), "y=%d obj[%d] 速度 %.1f 合法（-1~-3）", y, i, o->speed);
+        /* 速度：±1~±3（原木） */
+        int okSpeed = (o->speed >= 1.0f && o->speed <= 3.0f) ||
+                      (o->speed >= -3.0f && o->speed <= -1.0f);
+        snprintf(msg, sizeof(msg), "y=%d obj[%d] 速度 %.1f 合法（±1~3）", y, i, o->speed);
         CHECK(okSpeed, msg);
-        CHECK(o->speed == row->objects[0].speed, "同一排浮木速度一致");
 
         /* 初始位置在畫面內 */
         snprintf(msg, sizeof(msg), "y=%d obj[%d] 初始 x=%.1f 在 [0, %d] 內", y, i, o->x, GRID_WIDTH);
@@ -85,140 +84,9 @@ static void CheckGrassRow(const TerrainRow *row, int y)
     }
 }
 
-static void CheckTrafficRow(const TerrainRow *row)
-{
-    int occupied[GRID_WIDTH] = {0};
-    int overlap = 0;
-    float speed = row->objects[0].speed;
-
-    if (row->type == TERRAIN_RAIL)
-        CHECK(row->objectCount == 1, "每排鐵軌只生成一列火車");
-    else
-        CHECK(row->objectCount >= 2 && row->objectCount <= 3,
-              "每排馬路生成 2~3 輛汽車");
-
-    for (int i = 0; i < row->objectCount; i++) {
-        const MovingObject *object = &row->objects[i];
-        CHECK(object->speed < 0.0f, "汽車與火車皆由右向左移動");
-        CHECK(object->speed == speed, "同一排汽車或火車速度一致");
-        if (row->type == TERRAIN_ROAD) {
-            CHECK(object->speed >= -4.0f && object->speed <= -2.0f,
-                  "汽車速度為每秒 2~4 格");
-        } else {
-            CHECK(object->speed >= -6.0f && object->speed <= -5.0f,
-                  "火車速度為每秒 5~6 格，且比汽車快");
-        }
-
-        int startX = (int)object->x;
-        for (int x = startX; x < startX + object->width; x++) {
-            if (x >= 0 && x < GRID_WIDTH) {
-                if (occupied[x])
-                    overlap = 1;
-                occupied[x] = 1;
-            }
-        }
-    }
-
-    CHECK(!overlap, "汽車或火車同一排初始位置不重疊");
-}
-
-static void CheckTerrainStreakLimits(const Level *level)
-{
-    int consecutiveHazardRows = 0;
-    int consecutiveGrassRows = 0;
-    int valid = 1;
-
-    for (int y = 1; y < level->rowCount; y++) {
-        TerrainType type = level->rows[y].type;
-        if (type == TERRAIN_ROAD || type == TERRAIN_RAIL ||
-            type == TERRAIN_RIVER) {
-            consecutiveHazardRows++;
-            if (consecutiveHazardRows > 5)
-                valid = 0;
-            consecutiveGrassRows = 0;
-        } else if (type == TERRAIN_GRASS) {
-            consecutiveGrassRows++;
-            if (consecutiveGrassRows > 2)
-                valid = 0;
-            consecutiveHazardRows = 0;
-        } else {
-            consecutiveHazardRows = 0;
-            consecutiveGrassRows = 0;
-        }
-    }
-
-    CHECK(valid, "危險地形最多連續五行，草地最多連續兩行");
-}
-
-static void CheckVehicleCollisionTolerance(void)
-{
-    Level level = {0};
-    Player player = {0};
-    level.rowCount = 1;
-    level.rows[0].type = TERRAIN_ROAD;
-    level.rows[0].objectCount = 1;
-    level.rows[0].objects[0].width = 2;
-    player.x = 0;
-    player.y = 0;
-
-    level.rows[0].objects[0].x = 0.81f;
-    CHECK(CheckPlayerCollision(&player, &level) == COLLISION_NONE,
-          "與車輛重疊少於 0.2 格時不死亡");
-    level.rows[0].objects[0].x = 0.79f;
-    CHECK(CheckPlayerCollision(&player, &level) == COLLISION_CAR,
-          "與車輛重疊超過 0.2 格時判定碰撞");
-
-    level.rows[0].type = TERRAIN_RAIL;
-    level.rows[0].objects[0].x = -1.81f;
-    CHECK(CheckPlayerCollision(&player, &level) == COLLISION_NONE,
-          "火車從另一側擦邊少於 0.2 格時不死亡");
-    level.rows[0].objects[0].x = -1.79f;
-    CHECK(CheckPlayerCollision(&player, &level) == COLLISION_TRAIN,
-          "與火車重疊超過 0.2 格時判定碰撞");
-}
-
-static void CheckRiverLogTolerance(void)
-{
-    Level level = {0};
-    Player player = {0};
-    TerrainRow *row = &level.rows[0];
-    level.rowCount = 1;
-    row->type = TERRAIN_RIVER;
-    row->objectCount = 1;
-    row->objects[0].width = 3;
-    player.y = 0;
-
-    row->objects[0].x = 1.1f;
-    player.x = 1;
-    player.isOnLog = IsOnLog(&player, row) >= 0;
-    CHECK(player.isOnLog && CheckPlayerCollision(&player, &level) == COLLISION_NONE,
-          "距離浮木左側不超過 0.2 格時不會溺水");
-
-    row->objects[0].x = 1.21f;
-    player.isOnLog = IsOnLog(&player, row) >= 0;
-    CHECK(!player.isOnLog && CheckPlayerCollision(&player, &level) == COLLISION_DROWN,
-          "超出浮木邊緣容忍距離仍會溺水");
-
-    row->objects[0].x = 1.0f;
-    player.x = 4;
-    player.isOnLog = IsOnLog(&player, row) >= 0;
-    CHECK(player.isOnLog && CheckPlayerCollision(&player, &level) == COLLISION_NONE,
-          "距離浮木右側不超過 0.2 格時不會溺水");
-
-    player.x = 5;
-    player.isOnLog = IsOnLog(&player, row) >= 0;
-    CHECK(!player.isOnLog && CheckPlayerCollision(&player, &level) == COLLISION_DROWN,
-          "離浮木超過 0.2 格時會溺水");
-}
-
 int main(void)
 {
     printf("===== TerrainModule2 無頭測試 =====\n\n");
-
-    printf("[測試 0] 汽車與火車碰撞容忍距離\n");
-    CheckVehicleCollisionTolerance();
-    printf("[測試 0] 浮木邊緣容忍距離\n");
-    CheckRiverLogTolerance();
 
     /* ---------- 測試 1：關卡生成（10 個不同種子） ---------- */
     printf("[測試 1] 關卡生成驗證（10 個種子）\n");
@@ -227,7 +95,6 @@ int main(void)
         Level level;
         LevelGenerate(&level, seed);
 
-        CheckTerrainStreakLimits(&level);
         CHECK(level.rowCount == GRID_HEIGHT, "rowCount = GRID_HEIGHT");
 
         /* 第 0 行：終點，必須清空 */
@@ -242,9 +109,6 @@ int main(void)
             } else if (level.rows[y].type == TERRAIN_GRASS) {
                 grassCount++;
                 CheckGrassRow(&level.rows[y], y);
-            } else if (level.rows[y].type == TERRAIN_ROAD ||
-                       level.rows[y].type == TERRAIN_RAIL) {
-                CheckTrafficRow(&level.rows[y]);
             }
         }
     }

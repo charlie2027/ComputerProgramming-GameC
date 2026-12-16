@@ -58,45 +58,28 @@ void LevelGenerate(Level *level, int seed)
     level->rows[GRID_HEIGHT - 1].objectCount = 0;
     level->rows[GRID_HEIGHT - 1].obstacleCount = 0;
 
-    /* 中間行：隨機生成地形，限制連續的危險地形與草地 */
-    int consecutiveHazardRows = 0;
-    int consecutiveGrassRows = 1;  /* 最後一行是固定的起始草地 */
-    for (int y = GRID_HEIGHT - 2; y > 0; y--) {
+    /* 中間行：隨機生成地形 */
+    for (int y = 1; y < GRID_HEIGHT - 1; y++) {
         level->rows[y].y = y;
         level->rows[y].objectCount = 0;
         level->rows[y].obstacleCount = 0;
 
-        if (consecutiveHazardRows >= 5) {
-            TerrainInitRow(&level->rows[y], TERRAIN_GRASS, y, seed);
-            consecutiveHazardRows = 0;
-            consecutiveGrassRows++;
-            continue;
-        }
-
         /* 隨機選擇地形類型 */
-        int terrainRoll = rand() % (consecutiveGrassRows >= 2 ? 60 : 100);
-        if (terrainRoll < 20) {
-            /* 20% 機率：馬路 */
+        int terrainRoll = rand() % 100;
+        if (terrainRoll < 30) {
+            /* 30% 機率：馬路 */
             level->rows[y].type = TERRAIN_ROAD;
             GenerateRoadRow(&level->rows[y]);
-            consecutiveHazardRows++;
-            consecutiveGrassRows = 0;
-        } else if (terrainRoll < 45) {
-            /* 25% 機率：河流 */
+        } else if (terrainRoll < 50) {
+            /* 20% 機率：河流 */
             TerrainInitRow(&level->rows[y], TERRAIN_RIVER, y, seed);
-            consecutiveHazardRows++;
-            consecutiveGrassRows = 0;
-        } else if (terrainRoll < 60) {
+        } else if (terrainRoll < 65) {
             /* 15% 機率：鐵軌 */
             level->rows[y].type = TERRAIN_RAIL;
             GenerateRailRow(&level->rows[y]);
-            consecutiveHazardRows++;
-            consecutiveGrassRows = 0;
         } else {
-            /* 40% 機率：草地（可能有樹木） */
+            /* 35% 機率：草地（可能有樹木） */
             TerrainInitRow(&level->rows[y], TERRAIN_GRASS, y, seed);
-            consecutiveHazardRows = 0;
-            consecutiveGrassRows++;
         }
     }
 }
@@ -108,16 +91,15 @@ void LevelGenerate(Level *level, int seed)
  */
 static void GenerateRoadRow(TerrainRow *row)
 {
-    int numCars = 2 + rand() % 2;  /* 2~3 輛車 */
-    float speed = 2.0f + (float)(rand() % 3);
-    int startX = rand() % GRID_WIDTH;
+    int numCars = 2 + rand() % 3;  /* 2~4 輛車 */
     row->objectCount = numCars;
 
     for (int i = 0; i < numCars; i++) {
-        row->objects[i].x = (float)((startX + i * GRID_WIDTH / numCars) % GRID_WIDTH);
+        row->objects[i].x = (float)(rand() % GRID_WIDTH);
         row->objects[i].width = 2;  /* 汽車佔 2 格 */
-        /* 速度：2~4 格/秒，全部由右向左行駛 */
-        row->objects[i].speed = -speed;
+        /* 速度：2~4 格/秒，方向隨機 */
+        float speed = 2.0f + (float)(rand() % 3);
+        row->objects[i].speed = (rand() % 2 == 0) ? speed : -speed;
     }
 }
 
@@ -128,16 +110,15 @@ static void GenerateRoadRow(TerrainRow *row)
  */
 static void GenerateRailRow(TerrainRow *row)
 {
-    int numTrains = 1;  /* 每排固定一列火車 */
-    float speed = 5.0f + (float)(rand() % 2);
-    int startX = rand() % GRID_WIDTH;
+    int numTrains = 1 + rand() % 2;  /* 1~2 列火車 */
     row->objectCount = numTrains;
 
     for (int i = 0; i < numTrains; i++) {
-        row->objects[i].x = (float)((startX + i * GRID_WIDTH / numTrains) % GRID_WIDTH);
+        row->objects[i].x = (float)(rand() % GRID_WIDTH);
         row->objects[i].width = 4;  /* 火車佔 4 格 */
-        /* 速度：5~6 格/秒，比汽車快，全部由右向左行駛 */
-        row->objects[i].speed = -speed;
+        /* 速度：5~8 格/秒（較快），方向隨機 */
+        float speed = 5.0f + (float)(rand() % 4);
+        row->objects[i].speed = (rand() % 2 == 0) ? speed : -speed;
     }
 }
 

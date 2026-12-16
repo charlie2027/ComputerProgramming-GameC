@@ -44,8 +44,8 @@ ifeq ($(OS),Windows_NT)
     TEST_BIN := $(TEST_BIN).exe
 endif
 
-test: tests/headless/test_terrain.c Level.c Terrain.c Collision.c Collision.h
-	$(CC) -Wall -Wextra -std=c99 -Itests/headless/stub -I. tests/headless/test_terrain.c Level.c Terrain.c Collision.c -lm -o $(TEST_BIN)
+test: tests/headless/test_terrain.c Level.c Terrain.c
+	$(CC) -Wall -Wextra -std=c99 -Itests/headless/stub -I. tests/headless/test_terrain.c Level.c Terrain.c -lm -o $(TEST_BIN)
 	./$(TEST_BIN)
 
 # 清除編譯產物

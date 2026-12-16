@@ -1,0 +1,8 @@
+# 編譯產物
+*.exe
+*.o
+*.obj
+*.dll
+
+# raylib 本地端函式庫（各成員自行下載）
+lib/raylib/
