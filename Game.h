@@ -12,6 +12,7 @@
 #include "raylib.h"
 #include <stdlib.h>
 #include <time.h>
+#include "RewardItem.h"
 
 /* ==================== 遊戲常數 ==================== */
 
@@ -102,7 +103,7 @@ typedef struct {
  * @brief 關卡結構
  * @author GameLogic
  */
-typedef struct {
+typedef struct Level {
     TerrainRow rows[MAX_ROWS];  /**< 所有地形層 */
     int rowCount;               /**< 實際層數 */
 } Level;
@@ -117,6 +118,7 @@ typedef struct {
     GameState state;     /**< 遊戲狀態 */
     int currentLevel;    /**< 目前關卡編號 */
     int maxRow;          /**< 玩家抵達的最高行（用於計分） */
+    RewardSystem rewards; /**< 獎勵道具系統 */
 } GameContext;
 
 /* ==================== 遊戲主函式宣告 ==================== */

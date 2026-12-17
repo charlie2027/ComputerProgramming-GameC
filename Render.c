@@ -290,6 +290,62 @@ void RenderDrawPlayer(const Player *player)
 }
 
 /**
+ * @brief 繪製獎勵道具
+ * @param rewards  道具系統資料
+ * @author RewardItem
+ *
+ * 根據道具類型繪製不同圖形：
+ * - 金幣：金色圓形
+ * - 護盾：藍色方形
+ * - 彈簧鞋：綠色三角形
+ * - 子彈時間：紫色圓形
+ */
+void RenderDrawRewards(const RewardSystem *rewards)
+{
+    for (int i = 0; i < rewards->itemCount; i++) {
+        const RewardItemInstance *item = &rewards->items[i];
+        if (!item->active) continue;
+
+        int px = item->x * CELL_SIZE;
+        int py = item->y * CELL_SIZE;
+        int centerX = px + CELL_SIZE / 2;
+        int centerY = py + CELL_SIZE / 2;
+
+        switch (item->type) {
+            case REWARD_COIN:
+                /* 金幣：金色圓形 */
+                DrawCircle(centerX, centerY, 10, GOLD);
+                DrawCircleLines(centerX, centerY, 10, DARKGOLD);
+                break;
+
+            case REWARD_SHIELD:
+                /* 護盾：藍色方形 */
+                DrawRectangle(px + 8, py + 8, CELL_SIZE - 16, CELL_SIZE - 16, BLUE);
+                DrawRectangleLines(px + 8, py + 8, CELL_SIZE - 16, CELL_SIZE - 16, DARKBLUE);
+                break;
+
+            case REWARD_SPRING:
+                /* 彈簧鞋：綠色三角形（向上箭頭） */
+                DrawTriangle(
+                    (Vector2){ centerX, py + 6 },
+                    (Vector2){ px + 6, py + CELL_SIZE - 6 },
+                    (Vector2){ px + CELL_SIZE - 6, py + CELL_SIZE - 6 },
+                    GREEN);
+                break;
+
+            case REWARD_SLOWMO:
+                /* 子彈時間：紫色圓形 */
+                DrawCircle(centerX, centerY, 10, PURPLE);
+                DrawCircleLines(centerX, centerY, 10, DARKPURPLE);
+                break;
+
+            default:
+                break;
+        }
+    }
+}
+
+/**
  * @brief 繪製 UI（分數、生命、勝利與遊戲結束畫面）
  * @param ctx  遊戲上下文
  * @author SkinAudio

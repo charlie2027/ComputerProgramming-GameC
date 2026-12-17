@@ -10,6 +10,7 @@
  */
 
 #include "RewardItem.h"
+#include "Game.h"
 #include <stdlib.h>
 
 /* ==================== 內部輔助函式 ==================== */

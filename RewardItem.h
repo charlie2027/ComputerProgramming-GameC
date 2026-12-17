@@ -12,7 +12,20 @@
 #ifndef REWARDITEM_H
 #define REWARDITEM_H
 
-#include "Game.h"
+/* 需要的常數（與 Game.h 保持一致，避免循環包含） */
+#ifndef MAX_OBJECTS
+#define MAX_OBJECTS   5
+#endif
+#ifndef GRID_HEIGHT
+#define GRID_HEIGHT   20
+#endif
+#ifndef GRID_WIDTH
+#define GRID_WIDTH    15
+#endif
+
+/* 前向宣告 Level 結構（在 Game.h 中定義） */
+struct Level;
+typedef struct Level Level;
 
 /* ==================== 道具類型 ==================== */
 
