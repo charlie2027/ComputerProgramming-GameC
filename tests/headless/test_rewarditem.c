@@ -15,6 +15,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <assert.h>
+#include "Game.h"
 #include "RewardItem.h"
 
 /* ==================== 測試輔助函式 ==================== */
