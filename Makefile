@@ -24,7 +24,8 @@ RAYLIB_DIR ?= lib/raylib
 TARGET = frogger.exe
 
 # 原始碼檔案
-SRCS = main.c Game.c Player.c Input.c Collision.c Level.c Render.c Audio.c Terrain.c
+SRCS = main.c Game.c Player.c Input.c Collision.c Level.c Render.c Audio.c Terrain.c Re
+wardItem.c
 
 # 預設目標：編譯
 all: $(TARGET)
