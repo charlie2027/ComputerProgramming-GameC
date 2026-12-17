@@ -33,23 +33,30 @@ $(TARGET): $(SRCS) Game.h Player.h Input.h Collision.h Level.h Render.h Audio.h
 	$(CC) $(CFLAGS) -o $(TARGET) $(SRCS) $(LDFLAGS)
 
 # ============================================
-# 無頭邏輯測試（TerrainModule2）
+# 無頭邏輯測試
 # 不需要 raylib：以 tests/headless/stub/raylib.h 取代真正的 raylib.h，
-# 只編譯 Level.c + Terrain.c + 測試檔，驗證地形邏輯（關卡生成、
-# 原木移動、環形回收、速度正確性）。
+# 只編譯相關 .c 檔 + 測試檔，驗證各模組邏輯。
 # GitHub Actions（.github/workflows/test.yml）會自動編譯並執行。
 # ============================================
-TEST_BIN = test_terrain
+TEST_TERRAIN_BIN = test_terrain
+TEST_REWARD_BIN = test_rewarditem
 ifeq ($(OS),Windows_NT)
-    TEST_BIN := $(TEST_BIN).exe
+    TEST_TERRAIN_BIN := $(TEST_TERRAIN_BIN).exe
+    TEST_REWARD_BIN := $(TEST_REWARD_BIN).exe
 endif
 
-test: tests/headless/test_terrain.c Level.c Terrain.c
-	$(CC) -Wall -Wextra -std=c99 -Itests/headless/stub -I. tests/headless/test_terrain.c Level.c Terrain.c -lm -o $(TEST_BIN)
-	./$(TEST_BIN)
+test: test_terrain test_rewarditem
+
+test_terrain: tests/headless/test_terrain.c Level.c Terrain.c
+	$(CC) -Wall -Wextra -std=c99 -Itests/headless/stub -I. tests/headless/test_terrain.c Level.c Terrain.c -lm -o $(TEST_TERRAIN_BIN)
+	./$(TEST_TERRAIN_BIN)
+
+test_rewarditem: tests/headless/test_rewarditem.c RewardItem.c
+	$(CC) -Wall -Wextra -std=c99 -Itests/headless/stub -I. tests/headless/test_rewarditem.c RewardItem.c -lm -o $(TEST_REWARD_BIN)
+	./$(TEST_REWARD_BIN)
 
 # 清除編譯產物
 clean:
-	-rm -f $(TARGET) $(TEST_BIN)
+	-rm -f $(TARGET) $(TEST_TERRAIN_BIN) $(TEST_REWARD_BIN)
 
 .PHONY: all clean test
