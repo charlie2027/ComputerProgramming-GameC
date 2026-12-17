@@ -315,7 +315,7 @@ void RenderDrawRewards(const RewardSystem *rewards)
             case REWARD_COIN:
                 /* 金幣：金色圓形 */
                 DrawCircle(centerX, centerY, 10, GOLD);
-                DrawCircleLines(centerX, centerY, 10, DARKGOLD);
+                DrawCircleLines(centerX, centerY, 10, GOLD);
                 break;
 
             case REWARD_SHIELD:
