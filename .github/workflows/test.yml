@@ -1,28 +1,28 @@
 # ============================================
-# TerrainModule2 無頭邏輯測試 CI
+# 無頭邏輯測試 CI
 #
-# 在雲端（ubuntu-latest）編譯並執行 tests/headless/test_terrain.c，
-# 驗證地形邏輯：關卡生成、原木移動、環形回收、速度正確性。
+# 在雲端（ubuntu-latest）編譯並執行無頭測試：
+# - test_terrain：地形邏輯（關卡生成、原木移動、環形回收）
+# - test_rewarditem：獎勵道具邏輯（生成、拾取、效果）
 #
-# 不需要 raylib：以 tests/headless/stub/raylib.h 取代真正的 raylib.h，
-# 只編譯 Level.c + Terrain.c + 測試檔（純邏輯，無視窗）。
+# 不需要 raylib：以 tests/headless/stub/raylib.h 取代真正的 raylib.h。
 #
 # 觸發時機：
-# - push 到 feature/TerrainModule2
-# - 任何指向 feature/TerrainModule2 或 feature/GameLogic 的 Pull Request
+# - push 到 feature/TerrainModule2 或 feature/RewardItem
+# - 任何指向 feature/TerrainModule2、feature/RewardItem 或 feature/GameLogic 的 Pull Request
 # ============================================
 
-name: TerrainModule2 Headless Tests
+name: Headless Tests
 
 on:
   push:
-    branches: [ feature/TerrainModule2 ]
+    branches: [ feature/TerrainModule2, feature/RewardItem ]
   pull_request:
-    branches: [ feature/TerrainModule2, feature/GameLogic ]
+    branches: [ feature/TerrainModule2, feature/RewardItem, feature/GameLogic ]
 
 jobs:
   headless-test:
-    name: Compile & run headless terrain tests
+    name: Compile & run headless tests
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -31,12 +31,22 @@ jobs:
       - name: Show compiler version
         run: gcc --version
 
-      - name: Compile headless test (no raylib, uses stub)
+      - name: Compile terrain test (no raylib, uses stub)
         run: |
           gcc -Wall -Wextra -std=c99 \
             -I tests/headless/stub -I . \
             tests/headless/test_terrain.c Level.c Terrain.c Collision.c \
             -lm -o test_terrain
 
-      - name: Run headless test
+      - name: Run terrain test
         run: ./test_terrain
+
+      - name: Compile reward item test (no raylib, uses stub)
+        run: |
+          gcc -Wall -Wextra -std=c99 \
+            -I tests/headless/stub -I . \
+            tests/headless/test_rewarditem.c RewardItem.c \
+            -lm -o test_rewarditem
+
+      - name: Run reward item test
+        run: ./test_rewarditem

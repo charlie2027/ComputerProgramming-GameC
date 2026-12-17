@@ -36,6 +36,13 @@ void RenderBeginDraw(void);
 void RenderDrawLevel(const Level *level);
 
 /**
+ * @brief 繪製獎勵道具
+ * @param rewards  道具系統資料
+ * @author RewardItem
+ */
+void RenderDrawRewards(const RewardSystem *rewards);
+
+/**
  * @brief 繪製玩家
  * @param player  玩家資料
  * @author SkinAudio

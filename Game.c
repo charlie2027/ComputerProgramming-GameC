@@ -29,6 +29,9 @@ void GameInit(GameContext *ctx)
     ctx->state = STATE_PLAYING;
     ctx->currentLevel = 1;
     ctx->maxRow = GRID_HEIGHT - 1;
+
+    /* 初始化獎勵道具系統 */
+    RewardSystemInit(&ctx->rewards, &ctx->level);
 }
 
 /**
@@ -71,6 +74,20 @@ void GameRun(GameContext *ctx)
                 }
             }
 
+            /* 2.5 更新獎勵道具系統（計時器遞減等） */
+            RewardSystemUpdate(&ctx->rewards, GetFrameTime());
+
+            /* 2.6 檢查道具拾取 */
+            int pickedType = RewardSystemCheckPickup(&ctx->rewards,
+                (int)ctx->player.x, ctx->player.y);
+            if (pickedType != -1) {
+                RewardSystemApplyEffect(&ctx->rewards, pickedType);
+                /* 金幣分數已加入 rewards.score，同步到 player.score 供 UI 顯示 */
+                if (pickedType == REWARD_COIN) {
+                    ctx->player.score += 100;
+                }
+            }
+
             /* 3. 記錄玩家目前踩踏的原木位置（更新前） */
             TerrainRow *currentRow = &ctx->level.rows[ctx->player.y];
             int logIdx = IsOnLog(&ctx->player, currentRow);
@@ -103,24 +120,25 @@ void GameRun(GameContext *ctx)
                 /* 抵達終點，勝利！ */
                 AudioPlay(SOUND_WIN);
                 ctx->state = STATE_WIN;
-            } else if (collision == COLLISION_CAR) {
-                /* 被汽車撞到 */
-                AudioPlay(SOUND_CAR_HIT);
-                PlayerDie(&ctx->player, ctx);
-                if (ctx->state == STATE_GAMEOVER)
-                    AudioPlay(SOUND_GAMEOVER);
-            } else if (collision == COLLISION_TRAIN) {
-                /* 被火車撞到 */
-                AudioPlay(SOUND_TRAIN_HIT);
-                PlayerDie(&ctx->player, ctx);
-                if (ctx->state == STATE_GAMEOVER)
-                    AudioPlay(SOUND_GAMEOVER);
-            } else if (collision == COLLISION_DROWN) {
-                /* 掉入水中（不在原木上） */
-                AudioPlay(SOUND_DROWN);
-                PlayerDie(&ctx->player, ctx);
-                if (ctx->state == STATE_GAMEOVER)
-                    AudioPlay(SOUND_GAMEOVER);
+            } else if (collision == COLLISION_CAR ||
+                       collision == COLLISION_TRAIN ||
+                       collision == COLLISION_DROWN) {
+                /* 致命碰撞：先檢查護盾是否可抵擋 */
+                if (RewardSystemTryShield(&ctx->rewards)) {
+                    /* 護盾抵擋成功，跳過死亡邏輯 */
+                } else {
+                    /* 無護盾，執行死亡 */
+                    if (collision == COLLISION_CAR) {
+                        AudioPlay(SOUND_CAR_HIT);
+                    } else if (collision == COLLISION_TRAIN) {
+                        AudioPlay(SOUND_TRAIN_HIT);
+                    } else {
+                        AudioPlay(SOUND_DROWN);
+                    }
+                    PlayerDie(&ctx->player, ctx);
+                    if (ctx->state == STATE_GAMEOVER)
+                        AudioPlay(SOUND_GAMEOVER);
+                }
             }
         }
 
@@ -131,8 +149,9 @@ void GameRun(GameContext *ctx)
             }
         }
 
-        /* === 繪製關卡、玩家、UI === */
+        /* === 繪製關卡、道具、玩家、UI === */
         RenderDrawLevel(&ctx->level);
+        RenderDrawRewards(&ctx->rewards);
         RenderDrawPlayer(&ctx->player);
         RenderDrawUI(ctx);
         RenderEndDraw();
@@ -155,4 +174,7 @@ void GameReset(GameContext *ctx)
     /* 重置遊戲狀態 */
     ctx->state = STATE_PLAYING;
     ctx->maxRow = GRID_HEIGHT - 1;
+
+    /* 重置獎勵道具系統 */
+    RewardSystemInit(&ctx->rewards, &ctx->level);
 }
