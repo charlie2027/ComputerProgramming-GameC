@@ -47,8 +47,8 @@ endif
 
 test: test_terrain test_rewarditem
 
-test_terrain: tests/headless/test_terrain.c Level.c Terrain.c
-	$(CC) -Wall -Wextra -std=c99 -Itests/headless/stub -I. tests/headless/test_terrain.c Level.c Terrain.c -lm -o $(TEST_TERRAIN_BIN)
+test_terrain: tests/headless/test_terrain.c Level.c Terrain.c Collision.c Collision.h
+	$(CC) -Wall -Wextra -std=c99 -Itests/headless/stub -I. tests/headless/test_terrain.c Level.c Terrain.c Collision.c -lm -o $(TEST_TERRAIN_BIN)
 	./$(TEST_TERRAIN_BIN)
 
 test_rewarditem: tests/headless/test_rewarditem.c RewardItem.c
